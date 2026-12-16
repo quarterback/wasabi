@@ -1,6 +1,6 @@
 # Wasabi | Ticket Window
 
-Replay a 1,200-seat concert sale twice with the same crowd. See who gets seats in the first 30 seconds, who pays a markup and who gets through the door.
+Replay a season of six concert sales at a 1,200 seat venue under two sets of rules, with the same crowds on both sides. Brokers change tactics after every show. See who gets seats in the first 30 seconds, who pays a markup, who gets through the door and which fans the rule itself turns away.
 
 ## Run locally
 
@@ -16,16 +16,38 @@ Open [localhost:5173](http://localhost:5173). Set PORT to change the port.
 
 ## First experiment
 
-1. Choose **No automated buyers**. Compare broker holdings at 30 seconds. Contract allocations and manual orders still count.
-2. Select **Batch draw only**, then **Buyer limit only**. Keep the seed constant. The first rule changes timing. The second limits purchases across accounts the model associates with the same buyer.
-3. Adjust **Bot orders linked** and **Fans misgrouped**. Check fan orders denied by the limit alongside seats gained. A rejected request might have failed anyway if the venue was full.
-4. Select **Doors** to compare admissions. Inspect any seat to follow its transaction history. Save the results as CSV or copy a replay link.
+1. Choose **Buyer limit only** and select **Show 1**. The limit removes most bot seats. Select **Show 6**. With a new account at $8, brokers have bought their way around the limit and hold more seats than at show 1.
+2. Raise **Cost of a new account** until brokers stop buying accounts. The season table shows the share of bot orders the venue can still link at each show.
+3. Raise **Fans misgrouped** and watch **Fans blocked**. Fan seats barely move, because other fans take the seats, so the blocked count is the only place that cost appears.
+4. Compare **Named tickets**, **Refundable deposit**, **Identity draw** and **Claim budget**. Read each one on three numbers: bot seats at the last show, fan seats blocked and people admitted.
+5. Turn off **Brokers change tactics** to see what each rule appears to do when brokers stand still.
+
+## Rules
+
+| Mode | Rule | What it changes |
+| --- | --- | --- |
+| 1 | Batch draw | Shuffles all requests received within ten seconds |
+| 2 | Batch + buyer limit | Batch draw with four seats per account |
+| 3 | No automated buyers | Removes bot orders as a control |
+| 4 | Open sale | Same rules on both sides to check the baseline |
+| 5 | Buyer limit only | Arrival order with four seats per account |
+| 6 | Named tickets | Ties each seat to its buyer; unwanted seats return to the venue at face value |
+| 7 | Refundable deposit | Adds a deposit to each seat, returned when the ticket is scanned |
+| 8 | Identity draw | Batch draw with one entry per verified identity per show |
+| 9 | Claim budget | Three priority claims per fan per season; seats go by attendance standing, then claim, then lot |
+
+## How brokers respond
+
+Six operators place manual orders and bot orders. After each show an operator that made money places more orders, up to twice its starting volume. One that lost money places fewer and leaves the market if losses continue. Under a buyer limit an operator buys one clean account per blocked order when two seats earn more than an account costs. Under the identity draw it buys verified identities when the chance of winning covers the price. Under named tickets and the claim budget brokers cannot resell at a markup, so they shrink and leave.
+
+The share of bot orders the venue can link is a result. It starts at 84% for show 1 and then follows what brokers buy.
 
 ## Source
 
-- [worker/index.js](worker/index.js) contains the deterministic simulation, the HTTP handler and the browser interface. GET /run returns the paired results. The root path serves the app.
+- [worker/index.js](worker/index.js) contains the deterministic simulation, the HTTP handler and the browser interface. GET /run returns the selected show for both runs plus one summary row per show. The root path serves the app.
 - [preview.mjs](preview.mjs) runs the worker locally using Node HTTP.
-- [test.mjs](test.mjs) checks repeated runs, seat allocation, admission records, receipts, resale caps and the no-automation control.
+- [test.mjs](test.mjs) checks repeated runs, seat allocation, admission records, receipts, resale caps, the control rules and the broker responses.
+- [docs/aar](docs/aar) holds the after action record for each run of work.
 
 ```sh
 npm test
@@ -33,8 +55,19 @@ npm run build
 npm run validate
 ```
 
-The test prints the policy number, mean, minimum and maximum change in fan-held seats at 30 seconds, and mean fan orders denied by the limit across 100 seeds. Policies 1–5 are batch draw, batch with limit, no automated buyers, unchanged open sale and buyer limit only. The build produces a standalone ES module at `dist/server/index.js` with a default fetch handler. Hosting configuration is separate.
+Query settings: `seed`, `event`, `mode`, `show`, `shows` (1 to 8), `pressure`, `demand`, `swing`, `acct`, `ident`, `idfail`, `deposit`, `falsegroup`, `linkrate` (show 1 only), `cut`, `cap`, `direct`, `adapt`.
+
+The test prints, for each rule across 20 seeds, bot seats at 30 seconds for show 1 and the last show, fan seats blocked at the last show and people admitted at the last show. Show 1 of any season under modes 1 to 5 reproduces the single sale from version 0.1. The build produces a standalone ES module at `dist/server/index.js` with a default fetch handler. Hosting configuration is separate.
 
 ## Interpretation
 
-All events, buyers, prices and behavior are synthetic. The model represents automated demand through simulated order volume and timing. It does not interact with ticket vendors. Broker demand stays fixed when resale terms change. This version models a single event, so it cannot estimate how operators adapt over a tour. Results depend on the assumed account links and fan behavior.
+All events, buyers, prices and behavior are synthetic. The model represents automated demand through simulated order volume and timing. It does not interact with ticket vendors.
+
+Limits of this version:
+
+- Operators follow a simple rule: do more of what paid and less of what lost. They do not plan ahead across the season.
+- The 48 contracted seats sit outside every rule and can always be resold.
+- Standing under the claim budget is carried in from past seasons and stays fixed during a run. Paying people to attend in order to build standing is left out.
+- The identity draw leaves tickets transferable. Combine it with named tickets in your reading if you want the stricter version.
+- Fan behavior after a denial is simple. A blocked fan can still buy a resale seat where the rule allows resale.
+- Account, identity and deposit prices are settings. The season table shows the price at which each rule starts to hold.
