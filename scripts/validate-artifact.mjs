@@ -20,3 +20,12 @@ assert.equal(
 );
 
 console.log("Artifact is valid ESM and exports default.fetch");
+const original = (await import('../worker/index.js')).default
+for(const path of ['/', '/lab','/run?shows=1','/lab/run?seed=176&join=2']){
+ const request=new Request('https://test'+path)
+ const bundled=await workerModule.default.fetch(request)
+ const expected=await original.fetch(request)
+ assert.equal(bundled.status,200)
+ assert.equal(await bundled.text(),await expected.text())
+}
+console.log('Built routes match the source')

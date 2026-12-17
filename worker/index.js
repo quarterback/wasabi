@@ -1,3 +1,6 @@
+import { openWindow } from './opening.js'
+import { labRun } from './lab.js'
+import { labPage } from './lab-page.js'
 // Ticket Window: a season of concert sales replayed under two sets of rules.
 // The simulation is deterministic. The same query always returns the same result.
 const N=1200,OPS=6,POOL=2400,STAFF=4,PRICES=[80,55,120]
@@ -64,7 +67,7 @@ function start(c,world){
  return {ops,tier:world.tier.slice()}
 }
 
-function sale(c,rule,s,cr,st){
+function sale(c,rule,s,cr,st,experiment){
  const price=c.price,cut=c.cut,D=rule===7?c.deposit:0,{people,orders}=cr
  const batch=rule===1||rule===2||rule===8,single=rule===9,limit=rule===2||rule===5,named=rule===6||rule===9
  const first=s===1||!c.adapt,zero=()=>Array(OPS).fill(0)
@@ -89,6 +92,7 @@ function sale(c,rule,s,cr,st){
  function record(t,i,k,id,v,action){log.push([t,i,k,id,v,action]);stock[i]=k;ownerId[i]=id}
  const deny=p=>{rejected.push(p.id);blockedSeats+=p.size}
  for(const p of active){
+  if(experiment&&p.time!==0)continue
   if(p.type===1&&p.bid<price)continue
   let t=tick(p),k=p.type===1||p.contract?p.key:key.get(p),used=groups.get(k)||0
   if(p.type===1){
@@ -117,6 +121,24 @@ function sale(c,rule,s,cr,st){
    record(t,a,p.type,p.id,price,p.time===0&&!single?(p.type===1?0:1):2)
    holder[a]=origin[a]=p.type===1?-1:p.contract?-2:p.op
   }
+ }
+ if(experiment){
+   const run=experiment.result=openWindow({orders:active.filter(p=>p.time>0),state:st,config:c,
+     show:s,random:rng,options:experiment.options,policy:experiment.policy,stock})
+   for(const p of run.denied){
+     if(p.type===1)deny(p)
+     else {blocked+=p.size;opBlocked[p.op]++}
+   }
+   for(const {p,at} of run.paid){
+     owned.add(p.id)
+     gross+=p.size*price
+     if(p.type===1)fans.push([p,at])
+     else {cash-=p.size*price;opCash[p.op]-=p.size*price;opSeats[p.op]+=p.size}
+     for(let i=at;i<at+p.size;i++){
+       record(30,i,p.type,p.id,price,2)
+       holder[i]=origin[i]=p.type===1?-1:p.op
+     }
+   }
  }
  let left=people.filter(p=>!owned.has(p.id)&&p.bid>=price&&!(rule===6&&p.idroll<c.idfail/100)).sort((a,b)=>single?st.tier[b.pid]-st.tier[a.pid]||a.rank-b.rank:a.rank-b.rank)
  let last=new Map(),list=[]
@@ -232,6 +254,8 @@ function simulate(q){
 
 export default {async fetch(req){
  const u=new URL(req.url)
+ if(u.pathname==='/lab'||u.pathname==='/lab/')return new Response(labPage,{headers:{'Content-Type':'text/html;charset=utf-8'}})
+ if(u.pathname==='/lab/run')return Response.json(labRun(u.searchParams,{read,build,start,sale,adapt}),{headers:{'Cache-Control':'no-store'}})
  if(u.pathname==='/run')return Response.json(simulate(u.searchParams),{headers:{'Cache-Control':'no-store'}})
  return new Response(page,{headers:{'Content-Type':'text/html;charset=utf-8'}})
 }}
@@ -244,7 +268,7 @@ const page=`<!doctype html>
 [hidden]{display:none!important}.shows{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:14px 2.5%;border-bottom:1px solid var(--line)}.shows span{font-size:14px;color:var(--muted);margin-right:8px}.shows button{font-size:13px;padding:6px 11px}.shows button.active{background:var(--lime);color:#111;border-color:var(--lime);font-weight:bold}.stats>div:nth-child(4) b{color:var(--lav)}.season{margin:36px 0 0}.scroll{overflow-x:auto}.season table{min-width:640px}.season td button{font-size:13px;padding:3px 9px}.season tr.on td{color:var(--lime)}.event .hint{font-size:14px}
 @media(max-width:700px){.shows{padding:10px 14px}.stats{flex-wrap:wrap}.season{margin-top:25px}}
 </style></head><body>
-<header><div><div class="brand"><svg width="32" height="28" viewBox="0 0 32 28" fill="none"><path d="M2 4h28v6a4 4 0 0 0 0 8v6H2v-6a4 4 0 0 0 0-8Z" fill="currentColor"/><path d="M21 4v20" stroke="#101215" stroke-width="2" stroke-dasharray="3 2"/></svg>Ticket Window</div><div class="row"><button class="plain" id="method">How it works</button><button id="export">Save CSV</button></div></div></header>
+<header><div><div class="brand"><svg width="32" height="28" viewBox="0 0 32 28" fill="none"><path d="M2 4h28v6a4 4 0 0 0 0 8v6H2v-6a4 4 0 0 0 0-8Z" fill="currentColor"/><path d="M21 4v20" stroke="#101215" stroke-width="2" stroke-dasharray="3 2"/></svg>Ticket Window</div><div class="row"><a href="/lab" style="color:var(--lime);font-size:14px">Sale lab</a><button class="plain" id="method">How it works</button><button id="export">Save CSV</button></div></div></header>
 <main><div class="heading"><div><h1>Who gets the tickets?</h1><p>Replay a season of concert sales under two sets of rules. Brokers change tactics after every show.</p></div>
 <label class="event"><span class="hint">Event</span><select id="event"><option value="0">Friday concert · $80</option><option value="1">Comedy night · $55</option><option value="2">Tour finale · $120</option></select></label></div>
 <div id="status" role="alert"></div><div class="board"><aside><div class="row"><h2>Sale rules</h2><button id="toggle" class="mini">Edit</button><button class="reset" id="reset">Reset</button></div>
