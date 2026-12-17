@@ -1,0 +1,9 @@
+source,year,measure,relation,value,unit,scope,locator,url
+FTC,2021,Ticket purchases alleged,greater_than,150000,tickets,Three brokers across events,Paragraph naming defendants,https://www.ftc.gov/news-events/news/press-releases/2021/01/ftc-brings-first-ever-cases-under-bots-act
+Leslie and Sorensen,2014,Concerts in dataset,equal,56,concerts,12 artists,Primary market data,https://users.ssc.wisc.edu/~atsorensen/papers/resale.pdf
+Leslie and Sorensen,2014,Primary sales,equal,1034353,tickets,56 concerts,Primary market data,https://users.ssc.wisc.edu/~atsorensen/papers/resale.pdf
+Leslie and Sorensen,2014,Average allocative efficiency gain,estimate,5,percent,Model of observed resale before offsetting costs,Abstract,https://doi.org/10.1093/restud/rdt033
+GAO,2018,Average primary fees,estimate,27,percent of ticket price,Nonrepresentative event sample,What GAO Found,https://www.gao.gov/products/gao-18-347
+GAO,2018,Average secondary fees,estimate,31,percent of ticket price,Nonrepresentative event sample,What GAO Found,https://www.gao.gov/products/gao-18-347
+Liu et al.,2024,Apps studied,equal,758,apps,Chinese ticket grabbing apps,Abstract,https://www.usenix.org/conference/usenixsecurity24/presentation/liu-yijing
+Liu et al.,2024,Versions examined,equal,3121,app versions,Chinese ticket grabbing apps,Abstract,https://www.usenix.org/conference/usenixsecurity24/presentation/liu-yijing

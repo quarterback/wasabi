@@ -1,5 +1,7 @@
 # Wasabi | Ticket Window
 
+[Research archive](research/README.md) · [Papers and reporting](research/sources.md) · [Simulation results](research/data/summary.csv)
+
 Open the [Sale lab](http://localhost:5173/lab) after starting Wasabi to test defenses before checkout. Follow an order, inspect a denial and compare paid seats with admission. See the [experiment guide and API](docs/sale-lab.md).
 
 Replay a season of six concert sales at a 1,200 seat venue under two sets of rules, with the same crowds on both sides. Brokers change tactics after every show. See who gets seats in the first 30 seconds, who pays a markup, who gets through the door and which fans the rule itself turns away.
