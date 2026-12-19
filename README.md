@@ -2,9 +2,15 @@
 
 [Research archive](research/README.md) · [Papers and reporting](research/sources.md) · [Simulation results](research/data/summary.csv)
 
-Open the [Sale lab](http://localhost:5173/lab) after starting Wasabi to test defenses before checkout. Follow an order, inspect a denial and compare paid seats with admission. See the [experiment guide and API](docs/sale-lab.md).
+Replay six concerts at a 1,200-seat venue. Start with the same crowd at two ticket windows. At one, sell tickets in order of arrival. At the other, change the rules. Track who buys the tickets, who pays a markup and who gets through the door.
 
-Replay a season of six concert sales at a 1,200 seat venue under two sets of rules, with the same crowds on both sides. Brokers change tactics after every show. See who gets seats in the first 30 seconds, who pays a markup, who gets through the door and which fans the rule itself turns away.
+## What happens by the sixth show
+
+In [20 simulated seasons](research/data/README.md), a four-ticket limit per payment method cut bot purchases by an average of about 198 seats at the first show. By the sixth show, brokers had adapted. Bots bought as many seats on average as they did without the limit. The venue still rejected about 27 fan orders on average at that show.
+
+Run the same test with brokers locked into their original tactics and the limit still keeps about 202 seats away from bots at the sixth show. Compare `limit` and `fixedLimit` in the [results](research/data/summary.csv).
+
+Open the [Sale lab](http://localhost:5173/lab) after starting Wasabi to test defenses before checkout. Follow an order, inspect a denial and compare paid seats with admission. See the [experiment guide and API](docs/sale-lab.md).
 
 ## Run locally
 
